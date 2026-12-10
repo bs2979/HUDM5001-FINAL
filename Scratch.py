@@ -217,7 +217,7 @@ def search_detailed_schools(school_name=None, state=None, limit=5):
 
 # Query for a set of schools to display the extracted parameters
 df_colleges = search_detailed_schools(school_name="University of California", limit=5)
-display(df_colleges)
+print(df_colleges)
 
 """### Fetching Potential Earnings by Program (Field of Study)
 We can retrieve program-specific data, such as field name, degree level, and median earnings (typically measured 3 years after graduation), using the `latest.programs.cip_4_digit` fields from the College Scorecard API.
@@ -304,7 +304,7 @@ def get_program_earnings(school_name, limit=1):
 
 # Query program earnings for 'Boston University'
 df_bu_programs = get_program_earnings("Boston University", limit=1)
-display(df_bu_programs.head(15))
+print(df_bu_programs.head(15))
 
 """### Task: Create SQLite Database and Structured Tables
 We will create a SQLite database named `colleges.db` with three custom tables designed to establish clean relational joins:
@@ -438,7 +438,7 @@ LIMIT 10;
 '''
 
 df_joined_test = pd.read_sql_query(test_query, conn)
-display(df_joined_test)
+print(df_joined_test)
 
 # Close the active connection
 conn.close()
@@ -499,5 +499,5 @@ LIMIT 5;
 '''
 
 df_joined_test = pd.read_sql_query(test_query, conn)
-display(df_joined_test)
+print(df_joined_test)
 conn.close()
