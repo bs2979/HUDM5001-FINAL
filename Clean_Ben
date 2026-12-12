@@ -4,7 +4,7 @@
   "metadata": {
     "colab": {
       "provenance": [],
-      "authorship_tag": "ABX9TyMJhAxZojAjepVdDDcjhqjK",
+      "authorship_tag": "ABX9TyM3pDJrXKFYgqjQeApBQutb",
       "include_colab_link": true
     },
     "kernelspec": {
@@ -79,6 +79,16 @@
         "    API_KEY = userdata.get(\"API_KEY\")\n",
         "except Exception:\n",
         "    API_KEY = \"DEMO_KEY\"\n",
+        "#===================================================================================================\n",
+        "\n",
+        "\n",
+        "#################################################################################################################\n",
+        "# External IDE Support\n",
+        "# If an IDE doesn't support DISPLAY, default back to PRINT\n",
+        "try:\n",
+        "    from IPython.display import display\n",
+        "except ImportError:\n",
+        "    display = print\n",
         "#==================================================================================================="
       ],
       "metadata": {
