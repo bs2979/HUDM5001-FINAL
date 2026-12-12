@@ -1,0 +1,77 @@
+{
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": [],
+      "authorship_tag": "ABX9TyOYICWxmaOnbNIlGYWxNMkP",
+      "include_colab_link": true
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "view-in-github",
+        "colab_type": "text"
+      },
+      "source": [
+        "<a href=\"https://colab.research.google.com/github/bs2979/HUDM5001-FINAL/blob/main/Clean_Ben\" target=\"_parent\"><img src=\"https://colab.research.google.com/assets/colab-badge.svg\" alt=\"Open In Colab\"/></a>"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "source": [
+        "# Setup"
+      ],
+      "metadata": {
+        "id": "rBpQgapWH0J2"
+      }
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "#╒══╗         ╒═════════╗ ╒═════════╗ ╒══════════╗ ╒════╗ ╒════╗ ╒══════════╗\n",
+        "#└┐ ╚╗        │  ╓────┐ ║ └┐  ╓───┐ ║ │ ╓─┐  ╓─┐ ║ └┐  ╓╜ └┐  ╓╜ └┐  ╓───┐  ║\n",
+        "# └┐ ╚╗       │  ║    └─╜  │  ║   └─╜ └─╜ │  ║ └─╜  │  ║   │  ║   │  ║   │  ║\n",
+        "#  └┐ ╚╗      │  ╚══════╗  │  ╚══╗        │  ║      │  ║   │  ║   │  ╚═══╛  ║\n",
+        "#  ╒╛ ╓╜      └──────┐  ║  │  ╓──╜        │  ║      │  ║   │  ║   │  ╓──────╜\n",
+        "# ╒╛ ╓╜       ╒═╗    │  ║  │  ║   ╒═╗     │  ║      │  ║   │  ║   │  ║\n",
+        "#╒╛ ╓╜        │ ╚════╛  ║ ╒╛  ╚═══╛ ║    ╒╛  ╚╗     │  ╚═══╛  ║  ╒╛  ╚╗\n",
+        "#└──╜         └─────────╜ └─────────╜    └────╜     └─────────╜  └────╜\n",
+        "\n",
+        "#################################################################################################################\n",
+        "# Imports\n",
+        "\n",
+        "import concurrent.futures         # Parallel requests\n",
+        "import math                       # Math stuff\n",
+        "import numpy as np                # Math stuff\n",
+        "import pandas as pd               # Dataframe and cleanup\n",
+        "import plotly.express as px       # Charts\n",
+        "import plotly.graph_objects as go\n",
+        "import random                     # Random numbers\n",
+        "import requests                   # HTTP Requests/API stuff\n",
+        "import re                         # RegEx for sanitization\n",
+        "import sqlite3                    # SQL database stuff\n",
+        "import subprocess                 # Subprocess stuff\n",
+        "import time                       # Time stuff\n",
+        "\n",
+        "!pip install -q dash\n",
+        "from dash import Dash, Input, Output, dcc, html\n",
+        "#===================================================================="
+      ],
+      "metadata": {
+        "id": "u5wXMwzOIL3v"
+      },
+      "execution_count": 1,
+      "outputs": []
+    }
+  ]
+}
