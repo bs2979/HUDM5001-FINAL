@@ -9,12 +9,18 @@ Original file is located at
 
 import requests
 
+# To handle print/display issues in VSCode
+try:
+    from IPython.display import display
+except ImportError:
+    display = print
+
 # College Scorecard API Base URL
 BASE_URL = "https://api.data.gov/ed/collegescorecard/v1/schools.json"
 
 # Note: You can sign up for your own API key at https://api.data.gov/signup/
 # For demonstration, we will use the 'DEMO_KEY' which has rate limits.
-API_KEY = "DEMO_KEY"
+API_KEY = "z6pMLqTPzpCjz8Nn97jp7T9TfLLrCGrnmQ6W8KK7"
 
 def get_schools_by_state(state, limit=5):
     """Fetches a list of schools in a specific state."""
@@ -217,7 +223,7 @@ def search_detailed_schools(school_name=None, state=None, limit=5):
 
 # Query for a set of schools to display the extracted parameters
 df_colleges = search_detailed_schools(school_name="University of California", limit=5)
-print(df_colleges)
+display(df_colleges)
 
 """### Fetching Potential Earnings by Program (Field of Study)
 We can retrieve program-specific data, such as field name, degree level, and median earnings (typically measured 3 years after graduation), using the `latest.programs.cip_4_digit` fields from the College Scorecard API.
@@ -304,7 +310,7 @@ def get_program_earnings(school_name, limit=1):
 
 # Query program earnings for 'Boston University'
 df_bu_programs = get_program_earnings("Boston University", limit=1)
-print(df_bu_programs.head(15))
+display(df_bu_programs.head(15))
 
 """### Task: Create SQLite Database and Structured Tables
 We will create a SQLite database named `colleges.db` with three custom tables designed to establish clean relational joins:
@@ -438,7 +444,7 @@ LIMIT 10;
 '''
 
 df_joined_test = pd.read_sql_query(test_query, conn)
-print(df_joined_test)
+display(df_joined_test)
 
 # Close the active connection
 conn.close()
@@ -499,5 +505,254 @@ LIMIT 5;
 '''
 
 df_joined_test = pd.read_sql_query(test_query, conn)
-print(df_joined_test)
+display(df_joined_test)
+conn.close()
+
+import requests
+import sqlite3
+import pandas as pd
+import re
+import time
+
+# Open connection to clean out previous partial tables and load a larger dataset
+conn = sqlite3.connect('colleges.db')
+cursor = conn.cursor()
+
+# Helper functions for data cleaning
+def clean_url(url):
+    if not url or pd.isna(url):
+        return None
+    url_str = str(url).strip()
+    if not url_str:
+        return None
+    url_str = re.sub(r'^https?://', '', url_str, flags=re.IGNORECASE)
+    url_str = re.sub(r'^www\.', '', url_str, flags=re.IGNORECASE)
+    url_str = url_str.rstrip('/')
+    return url_str if url_str else None
+
+def clean_float(val):
+    if val is None or pd.isna(val):
+        return None
+    try:
+        return float(str(val).strip())
+    except ValueError:
+        return None
+
+def clean_str(val):
+    if val is None or pd.isna(val):
+        return None
+    cleaned = str(val).strip()
+    return cleaned if cleaned else None
+
+credential_mapping = {
+    1: "Certificate",
+    2: "Associate's Degree",
+    3: "Bachelor's Degree",
+    5: "Graduate Certificate",
+    6: "Master's Degree",
+    7: "Professional Practice Doctoral Degree",
+    8: "Research Doctoral Degree"
+}
+
+# Fetch a much larger set of schools (e.g., up to 100 schools per page for multiple pages)
+schools_list = []
+program_list = []
+earnings_list = []
+
+print("Fetching large-scale dataset from College Scorecard API...")
+
+# Pulling 3 pages of 100 schools each (300 schools total) to assemble a more comprehensive dataset
+for page in range(0, 3):
+    params = {
+        "api_key": API_KEY,
+        "_fields": "id,school.name,school.city,school.state,school.zip,school.school_url,school.price_calculator_url,school.degrees_awarded.predominant,location.lon,location.lat,school.minority_serving.mbi,school.minority_serving.hansi,latest.cost.tuition.in_state,latest.cost.tuition.out_of_state,latest.programs.cip_4_digit",
+        "_page": page,
+        "_per_page": 100
+    }
+
+    try:
+        response = requests.get(BASE_URL, params=params)
+        response.raise_for_status()
+        results = response.json().get("results", [])
+        if not results:
+            break
+
+        for school in results:
+            inst_name = clean_str(school.get("school.name"))
+            if not inst_name:
+                continue
+
+            # Clean School Details
+            state_val = clean_str(school.get("school.state"))
+            if state_val:
+                state_val = state_val.upper()[:2]
+
+            zip_val = clean_str(school.get("school.zip"))
+            if zip_val:
+                zip_val = zip_val.split('-')[0].strip()
+                zip_val = zip_val if len(zip_val) == 5 else None
+
+            mbi = school.get("school.minority_serving.mbi")
+            hansi = school.get("school.minority_serving.hansi")
+            minority_serving = "Yes" if (mbi == 1 or hansi == 1) else "No"
+
+            lon_val = clean_str(school.get("location.lon"))
+            lat_val = clean_str(school.get("location.lat"))
+            location_val = f"{lat_val},{lon_val}" if lat_val and lon_val else None
+
+            schools_list.append((
+                inst_name,
+                clean_str(school.get("school.city")),
+                state_val,
+                zip_val,
+                clean_url(school.get("school.school_url")),
+                clean_url(school.get("school.price_calculator_url")),
+                clean_str(school.get("school.degrees_awarded.predominant")),
+                lon_val,
+                lat_val,
+                location_val,
+                minority_serving,
+                clean_float(school.get("latest.cost.tuition.in_state")),
+                clean_float(school.get("latest.cost.tuition.out_of_state"))
+            ))
+
+            # Process nested programs for this school
+            programs = school.get("latest.programs.cip_4_digit", []) or []
+            for prog in programs:
+                title = clean_str(prog.get("title"))
+                if not title:
+                    continue
+                cred_lvl = prog.get("credential", {}).get("level")
+                cred_desc = credential_mapping.get(cred_lvl, f"Level {cred_lvl}")
+
+                program_list.append((inst_name, title, cred_desc))
+
+                # Process earnings
+                earnings_dict = prog.get("earnings", {}) or {}
+                median_earnings = None
+                if isinstance(earnings_dict, dict):
+                    median_earnings = (
+                        earnings_dict.get("3_yr", {}).get("overall_median_earnings") or
+                        earnings_dict.get("1_yr", {}).get("overall_median_earnings") or
+                        earnings_dict.get("3_yr", {}).get("median_earnings") or
+                        earnings_dict.get("1_yr", {}).get("median_earnings") or
+                        earnings_dict.get("median_earnings")
+                    )
+                median_earnings_val = clean_float(median_earnings)
+                if median_earnings_val is not None:
+                    earnings_list.append((title, median_earnings_val))
+
+        time.sleep(0.5) # Modest sleep to respect API limits
+    except Exception as e:
+        print(f"Error processing page {page}: {e}")
+        break
+
+# Bulk insert into School_Data
+cursor.executemany('''
+    INSERT OR IGNORE INTO School_Data (
+        institution_name, city, state, zip_code, homepage_url,
+        net_price_calculator_url, predominant_degree, longitude, latitude,
+        location, minority_serving, tuition_in_state, tuition_out_of_state
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+''', schools_list)
+
+# Bulk insert into School_Program
+cursor.executemany('''
+    INSERT OR IGNORE INTO School_Program (institution_name, program_name, credential_level)
+    VALUES (?, ?, ?)
+''', program_list)
+
+# Bulk insert into Program_Earnings
+cursor.executemany('''
+    INSERT OR IGNORE INTO Program_Earnings (program_name, median_earnings)
+    VALUES (?, ?)
+''', earnings_list)
+
+conn.commit()
+
+# Output fresh table counts
+print("\n--- Database Row Count Update ---")
+for table in ["School_Data", "School_Program", "Program_Earnings"]:
+    count = pd.read_sql_query(f"SELECT COUNT(*) FROM {table}", conn).iloc[0, 0]
+    print(f"Table '{table}' now contains {count} records.")
+
+conn.close()
+
+import sqlite3
+import pandas as pd
+
+# Connect to the SQLite database
+conn = sqlite3.connect('colleges.db')
+cursor = conn.cursor()
+
+# 1. Populating School_Data with both df_colleges and df_bu_details securely
+schools_to_load = []
+if 'df_colleges' in globals() and not df_colleges.empty:
+    schools_to_load.append(df_colleges)
+if 'df_bu_details' in globals() and not df_bu_details.empty:
+    schools_to_load.append(df_bu_details)
+
+if schools_to_load:
+    df_all_schools = pd.concat(schools_to_load).drop_duplicates(subset=['Institution Name'])
+    df_school_data_clean = df_all_schools.rename(columns={
+        'Institution Name': 'institution_name',
+        'City': 'city',
+        'State': 'state',
+        'ZIP Code': 'zip_code',
+        'Homepage URL': 'homepage_url',
+        'Net Price Calculator URL': 'net_price_calculator_url',
+        'Predominant Degree': 'predominant_degree',
+        'Longitude': 'longitude',
+        'Latitude': 'latitude',
+        'Location': 'location',
+        'Minority Serving': 'minority_serving',
+        'Tuition (In-State)': 'tuition_in_state',
+        'Tuition (Out-of-State)': 'tuition_out_of_state'
+    })
+
+    # Insert one by one using INSERT OR IGNORE to respect the UNIQUE primary key constraint
+    for _, row in df_school_data_clean.iterrows():
+        cursor.execute('''
+            INSERT OR IGNORE INTO School_Data (
+                institution_name, city, state, zip_code, homepage_url,
+                net_price_calculator_url, predominant_degree, longitude, latitude,
+                location, minority_serving, tuition_in_state, tuition_out_of_state
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            row['institution_name'], row['city'], row['state'], row['zip_code'], row['homepage_url'],
+            row['net_price_calculator_url'], row['predominant_degree'], row['longitude'], row['latitude'],
+            row['location'], row['minority_serving'], row['tuition_in_state'], row['tuition_out_of_state']
+        ))
+
+# 2. Populate School_Program table with INSERT OR IGNORE
+if 'df_programs_src' in globals() and not df_programs_src.empty:
+    df_school_program_clean = df_programs_src[['Institution', 'Program/Field', 'Credential Level']].copy()
+    df_school_program_clean = df_school_program_clean.rename(columns={
+        'Institution': 'institution_name',
+        'Program/Field': 'program_name',
+        'Credential Level': 'credential_level'
+    }).drop_duplicates()
+
+    for _, row in df_school_program_clean.iterrows():
+        cursor.execute('''
+            INSERT OR IGNORE INTO School_Program (institution_name, program_name, credential_level)
+            VALUES (?, ?, ?)
+        ''', (row['institution_name'], row['program_name'], row['credential_level']))
+
+# 3. Populate Program_Earnings table with INSERT OR IGNORE
+if 'df_program_earnings' in globals() and not df_program_earnings.empty:
+    for _, row in df_program_earnings.iterrows():
+        cursor.execute('''
+            INSERT OR IGNORE INTO Program_Earnings (program_name, median_earnings)
+            VALUES (?, ?)
+        ''', (row['program_name'], row['median_earnings']))
+
+conn.commit()
+
+# Verification output
+print("Verification row counts:")
+for table in ["School_Data", "School_Program", "Program_Earnings"]:
+    count = pd.read_sql_query(f"SELECT COUNT(*) FROM {table}", conn).iloc[0, 0]
+    print(f"- {table}: {count} records successfully committed.")
+
 conn.close()
