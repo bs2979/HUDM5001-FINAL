@@ -4,7 +4,7 @@
   "metadata": {
     "colab": {
       "provenance": [],
-      "authorship_tag": "ABX9TyOYICWxmaOnbNIlGYWxNMkP",
+      "authorship_tag": "ABX9TyMJhAxZojAjepVdDDcjhqjK",
       "include_colab_link": true
     },
     "kernelspec": {
@@ -65,7 +65,21 @@
         "\n",
         "!pip install -q dash\n",
         "from dash import Dash, Input, Output, dcc, html\n",
-        "#===================================================================="
+        "#===================================================================================================\n",
+        "\n",
+        "\n",
+        "#################################################################################################################\n",
+        "# API Secret Keys and Colab\n",
+        "\n",
+        "from google.colab import userdata\n",
+        "from google.colab import output\n",
+        "\n",
+        "# College Scorecard API Key from https://api.data.gov/signup/\n",
+        "try:\n",
+        "    API_KEY = userdata.get(\"API_KEY\")\n",
+        "except Exception:\n",
+        "    API_KEY = \"DEMO_KEY\"\n",
+        "#==================================================================================================="
       ],
       "metadata": {
         "id": "u5wXMwzOIL3v"
