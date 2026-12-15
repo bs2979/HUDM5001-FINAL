@@ -288,3 +288,138 @@ display(df_raw.head())
 display(df_programs.head())
 display(df_earnings.head())
 #===================================================================================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#╒══╗         ╒═════════╗   ╒════════╗  ╒══════════╗  ╒════════╗  ╒═════════╗   ╒════════╗  ╒═════════╗ ╒═════════╗
+#└┐ ╚╗        └┐  ╓───┐ ╚╗  │  ╓──┐  ║  │ ╓─┐  ╓─┐ ║  │  ╓──┐  ║  └┐  ╓───┐ ╚╗  │  ╓──┐  ║  │  ╓────┐ ║ └┐  ╓───┐ ║
+# └┐ ╚╗        │  ║   │  ║  │  ║  │  ║  └─╜ │  ║ └─╜  │  ║  │  ║   │  ║   │  ║  │  ║  │  ║  │  ║    └─╜  │  ║   └─╜
+#  └┐ ╚╗       │  ║   │  ║  │  ╚══╛  ║      │  ║      │  ╚══╛  ║   │  ╚═══╛  ║  │  ╚══╛  ║  │  ╚══════╗  │  ╚══╗
+#  ╒╛ ╓╜       │  ║   │  ║  │  ╓──┐  ║      │  ║      │  ╓──┐  ║   │  ╓───┐  ║  │  ╓──┐  ║  └──────┐  ║  │  ╓──╜
+# ╒╛ ╓╜        │  ║   │  ║  │  ║  │  ║      │  ║      │  ║  │  ║   │  ║   │  ║  │  ║  │  ║  ╒═╗    │  ║  │  ║   ╒═╗
+#╒╛ ╓╜        ╒╛  ╚═══╛ ╓╜ ╒╛  ╚╗╒╛  ╚╗    ╒╛  ╚╗    ╒╛  ╚╗╒╛  ╚╗ ╒╛  ╚═══╛ ╓╜ ╒╛  ╚╗╒╛  ╚╗ │ ╚════╛  ║ ╒╛  ╚═══╛ ║
+#└──╜         └─────────╜  └────╜└────╜    └────╜    └────╜└────╜ └─────────╜  └────╜└────╜ └─────────╜ └─────────╜
+
+#################################################################################################################
+# Database setup
+
+# Connect to database
+conn = sqlite3.connect('colleges.db')
+cursor = conn.cursor()
+
+# Drop existing tables if they exist
+cursor.execute("DROP TABLE IF EXISTS School_Data")
+cursor.execute("DROP TABLE IF EXISTS Program_Data")
+cursor.execute("DROP TABLE IF EXISTS Earnings_Data")
+
+# Create School_Data with Institution ID as the primary key
+cursor.execute('''
+CREATE TABLE School_Data (
+    id INTEGER PRIMARY KEY,
+    institution_name TEXT,
+    city TEXT,
+    state TEXT,
+    zip_code TEXT,
+    homepage_url TEXT,
+    net_price_calculator_url TEXT,
+    predominant_degree TEXT,
+    longitude REAL,
+    latitude REAL,
+    location TEXT,
+    tuition_in_state REAL,
+    tuition_out_of_state REAL
+)
+''')
+
+# Create Program_Data table
+cursor.execute('''
+CREATE TABLE Program_Data (
+    id INTEGER,
+    institution_name TEXT,
+    program_name TEXT,
+    credential_level TEXT,
+    FOREIGN KEY(id) REFERENCES School_Data(id)
+)
+''')
+
+# Create Earnings_Data table (Program Name as Key)
+cursor.execute('''
+CREATE TABLE Earnings_Data (
+    program_name TEXT PRIMARY KEY,
+    credential_level TEXT,
+    median_earnings REAL
+)
+''')
+
+conn.commit()
+print("Database tables created successfully!")
+#===================================================================================================
+
+
+#################################################################################################################
+# Load Database
+
+# Populate School_Data from df_raw_clean
+if 'df_raw_clean' in globals() and not df_raw_clean.empty:
+    df_school_load = df_raw_clean.rename(columns={
+        'ID': 'id',
+        'Institution Name': 'institution_name',
+        'City': 'city',
+        'State': 'state',
+        'ZIP Code': 'zip_code',
+        'Homepage': 'homepage_url',
+        'Net Price Calculator': 'net_price_calculator_url',
+        'Predominant Degree': 'predominant_degree',
+        'Longitude': 'longitude',
+        'Latitude': 'latitude',
+        'Location': 'location',
+        'Tuition (In-State)': 'tuition_in_state',
+        'Tuition (Out-of-State)': 'tuition_out_of_state'
+    })
+    # Drop duplicates to ensure PRIMARY KEY constraint is respected
+    df_school_load = df_school_load.drop_duplicates(subset=['id'])
+    df_school_load.to_sql('School_Data', conn, if_exists='append', index=False)
+    print("School_Data loaded successfully!")
+
+# Populate Program_Data from df_programs_clean
+if 'df_programs_clean' in globals() and not df_programs_clean.empty:
+    df_program_load = df_programs_clean.rename(columns={
+        'ID': 'id',
+        'Institution Name': 'institution_name',
+        'Program Name': 'program_name',
+        'Credential Level': 'credential_level'
+    })
+    df_program_load.to_sql('Program_Data', conn, if_exists='append', index=False)
+    print("Program_Data loaded successfully!")
+
+# Populate Earnings_Data from df_earnings_clean
+if 'df_earnings_clean' in globals() and not df_earnings_clean.empty:
+    df_earnings_load = df_earnings_clean.rename(columns={
+        'Program Name': 'program_name',
+        'Credential Level': 'credential_level',
+        'Median Earnings': 'median_earnings'
+    })
+    # Ensure program name is unique to respect primary key on Earnings_Data
+    df_earnings_load = df_earnings_load.drop_duplicates(subset=['program_name'])
+    df_earnings_load.to_sql('Earnings_Data', conn, if_exists='append', index=False)
+    print("Earnings_Data loaded successfully!")
+
+conn.commit()
+conn.close()
+
+print("Database load complete!")
+#===================================================================================================
