@@ -2,6 +2,11 @@
 
 An interactive dashboard that helps prospective students compare U.S. colleges and bachelor's degree programs side by side: what they cost, where they are, what they teach, and what graduates go on to earn.
 
+![App Screenshot](Screenshots/Dash.png)
+![App Screenshot](Screenshots/Program%20Selector.png)
+![App Screenshot](Screenshots/Sort%20Options.png)
+![App Screenshot](Screenshots/Too%20Many%20To%20Show.png)
+
 ---
 
 ## Table of Contents
@@ -192,7 +197,7 @@ The page layout is built by a function (`serve_layout`), so every page load star
 
 ### Step 1: Get the project
 
-Download or clone the project folder containing `Clean_Ben.ipynb`, then open a terminal in that folder.
+Download or clone the project folder containing `Final_Dashboard_Lab.ipynb`, then open a terminal in that folder.
 
 ### Step 2: Create a virtual environment (recommended)
 
@@ -254,7 +259,7 @@ DB_PATH = "colleges.db"
 ### Step 6: Start Jupyter
 
 ```bash
-jupyter notebook Clean_Ben.ipynb
+jupyter notebook Final_Dashboard_Lab.ipynb
 ```
 
 ### Step 7: Run the cells in order
@@ -292,7 +297,7 @@ To get a **new random sample of schools**, set `get_new_data = True` and re-run 
 
 ## Running in Google Colab
 
-1. Upload `Clean_Ben.ipynb` to [Google Colab](https://colab.research.google.com/).
+1. Upload `Final_Dashboard_Lab.ipynb` to [Google Colab](https://colab.research.google.com/).
 2. Open **Secrets** (the key icon in the left sidebar), add a secret named `API_KEY` with your key as its value, and turn on notebook access.
 3. Run the cells in order (set `get_new_data = True` on the first run).
 4. The last cell prints a link that opens the dashboard in a new tab.
@@ -321,7 +326,7 @@ In the ingestion cell, `ingest_random(n_pages=5, per_page=25, seed=None)` contro
 
 ```
 .
-├── Clean_Ben.ipynb   # The whole pipeline, in five sections:
+├── Final_Dashboard_Lab.ipynb   # The whole pipeline, in five sections:
 │                     #   1. Setup                          imports, API key
 │                     #   2. API Data Ingestion             ingest_random() → 3 DataFrames
 │                     #   3. Data Cleaning & Transformation cleaner functions → *_clean
